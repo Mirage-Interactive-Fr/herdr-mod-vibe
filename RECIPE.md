@@ -22,6 +22,7 @@ An overlay panel (opened from the command palette entry **"Vibe panel"**, which 
 - **Plugins**: the switch edits the `enabled_plugins` / `disabled_plugins` string arrays in the same config file, then sends `/reload-plugins`. Plugins are discovered from the config lists plus `plugin.json` in `~/.vibe/logs/session/plugins/packages/` and `~/.vibe/remote-plugins/`.
 - **MCP**: lists `[mcp_servers.*]` table names; remove runs `vibe mcp remove <name>`; the add form runs `vibe mcp add <name> --url <url>`.
 - The chosen tab is kept in `shared("vibe.tab")`; collapsed command categories in `localStorage`.
+- On start the mod adds `"vibe"` to `shared("workspace.panels")`, so a tab bar that reads it (e.g. a cloned `sheet-tabs` with a `panelButton("vibe", "Vibe", "mods/vibe/vibe.svg")` line, like the author's `sheet-tabs-run`) shows a **Vibe** tab next to Files/Changes/Run; the panel block goes in the layout's `panel-body` stack with `props: {"bare": true}`. Open the panel once (palette) to register it on a fresh install.
 
 ## Built from
 

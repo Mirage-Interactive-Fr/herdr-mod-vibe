@@ -138,6 +138,9 @@ export default class VibePanel extends View {
     if (!(this.foldedCmds instanceof Set)) this.foldedCmds = new Set();
     this.load(cx);
     if (!checking()) {
+      // The tab bar lists panels from shared("workspace.panels"); add ours like Files/Changes.
+      const panels = shared("workspace.panels") ?? ["files", "changes"];
+      if (Array.isArray(panels) && !panels.includes("vibe")) setShared("workspace.panels", [...panels, "vibe"]);
       cx.timer.every(10000, (cx) => this.load(cx));
       cx.spawn(async (cx) => {
         for (;;) {
