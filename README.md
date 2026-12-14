@@ -14,7 +14,7 @@ A side panel (open it from the tab-bar button **Vibe**, or the palette entry
   (`vibe --workdir <cwd> --resume <id>`). A session already open in a Herdr
   tab gets a green dot; clicking it focuses that tab instead.
 - **Context** — edit `<space root>/context.md` of the shown space (local or remote/ssh) in a multi-line editor; Save writes the file, created on first save if missing.
-- **Commands** — all Vibe slash commands (`/model`, `/config`, `/resume`, …)
+- **Skills** — all Vibe slash commands (`/model`, `/config`, `/resume`, …)
   grouped in collapsible categories (collapsed by default), sent to the
   focused terminal with `hc send`.
 - **Tools** — every builtin tool from `vibe config schema` with a switch to

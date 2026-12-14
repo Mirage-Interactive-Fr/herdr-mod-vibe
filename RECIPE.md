@@ -6,11 +6,11 @@ A Herdr panel for Mistral Vibe: recover past sessions, send slash commands to th
 
 ## What you see
 
-An overlay panel (opened from the command palette entry **"Vibe panel"**, which runs `mod.open {name: "vibe"}`) with a 34 px tab row — **Sessions, Context, Commands, Tools, Plugins, MCP** — and a scrollable body:
+An overlay panel (opened from the command palette entry **"Vibe panel"**, which runs `mod.open {name: "vibe"}`) with a 34 px tab row — **Sessions, Context, Skills, Tools, Plugins, MCP** — and a scrollable body:
 
 - **Sessions** — past Vibe sessions of the shown space, newest first: title, model and relative time ("5m ago"); a green dot marks a session already open in a Herdr tab. A **+ New Vibe session here** button starts `vibe` in the shown space's cwd.
 - **Context** — a multi-line editor for `<shown space root>/context.md` (the space's first live pane cwd, else its folder; the path is shown above the editor, with `· on <machine>` for a remote space). A **Save** button writes the file (created on first save); an "unsaved changes" / "saved" indicator sits at the right.
-- **Commands** — all Vibe slash commands (`/model`, `/resume`, `/mcp`, …) grouped in collapsible categories (collapsed by default), each row showing the command and a one-line description.
+- **Skills** — all Vibe slash commands (`/model`, `/resume`, `/mcp`, …) grouped in collapsible categories (collapsed by default), each row showing the command and a one-line description.
 - **Tools** — every builtin tool from `vibe config schema`, each with its current permission and a switch.
 - **Plugins** — installed plugins with an on/off switch and description.
 - **MCP** — servers from `[mcp_servers.*]` in `~/.vibe/config.toml` with a remove button, plus an add form (name + URL) and an Add button.
@@ -19,7 +19,7 @@ An overlay panel (opened from the command palette entry **"Vibe panel"**, which 
 
 - **Sessions**: reads `~/.vibe/logs/session/unified/` — `.session-index.json` merged with each session dir's fresher `listing-summary.json` (newer `updatedAt` wins). Local spaces read the files directly (`fs.readdir`, `readTextFile`); remote spaces are queried on their machine (`exec ls`, `readTextFile {on}`, `~` resolved there). The list is filtered to the shown space's live pane cwds (else its folder). Clicking a session resumes it in a new tab (`tab.new` with `argv: ["vibe", "--workdir", cwd, "--resume", id]`); clicking one with a green dot focuses its existing space/tab/pane instead. Reloads every 10 s and on `watchFolder(~/.vibe/logs/session/unified)`; also reloads 150 ms after the shown space changes.
 - **Context**: the file is loaded when the shown space's root changes (a missing file shows an empty editor). Local spaces read with `readTextFile` and save with `writeTextFile(path, text, expected)` using the last read/written content as the guard (null = create the file); remote (ssh) spaces read with `readTextFile {on: machine}` and save by piping the UTF-8 content base64-encoded through `exec("sh", ["-c", 'printf %s "$1" | base64 -d > "$2"', "sh", b64, path], {on: machine})`, because `writeTextFile` is local-only. A failed save toasts and reloads what is actually on the machine.
-- **Commands**: clicking a row sends the slash command to the **focused terminal** via `hc send <t> <cmd>` (toast if no terminal is focused).
+- **Skills** (tab id `commands`, saved in `shared("vibe.tab")`): clicking a row sends the slash command to the **focused terminal** via `hc send <t> <cmd>` (toast if no terminal is focused).
 - **Tools**: the switch writes `[tools.<name>] permission = "always" | "never"` into `~/.vibe/config.toml` (atomic `writeTextFile` with expected-content guard), then sends `/reload` to the focused terminal.
 - **Plugins**: the switch edits the `enabled_plugins` / `disabled_plugins` string arrays in the same config file, then sends `/reload-plugins`. Plugins are discovered from the config lists plus `plugin.json` in `~/.vibe/logs/session/plugins/packages/` and `~/.vibe/remote-plugins/`.
 - **MCP**: lists `[mcp_servers.*]` table names; remove runs `vibe mcp remove <name>`; the add form runs `vibe mcp add <name> --url <url>`.

@@ -12,7 +12,7 @@ const CONFIG = () => HOME() + "/.vibe/config.toml";
 const TABS = [
   ["sessions", "Sessions"],
   ["context", "Context"],
-  ["commands", "Commands"],
+  ["commands", "Skills"],
   ["tools", "Tools"],
   ["plugins", "Plugins"],
   ["mcp", "MCP"],
