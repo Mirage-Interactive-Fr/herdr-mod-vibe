@@ -3,7 +3,7 @@
 
 import * as fs from "fs/promises";
 import { View, div } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input } from "gpui-base";
+import { v_flex, h_flex, InputState, Input, TextareaState, Textarea } from "gpui-base";
 import { exec, hc, run, theme, focused, spaces, panes, terminals, home, readTextFile, writeTextFile, watchFolder, notify, checking, shared, setShared } from "herdr";
 
 const HOME = () => home();
@@ -11,6 +11,7 @@ const CONFIG = () => HOME() + "/.vibe/config.toml";
 
 const TABS = [
   ["sessions", "Sessions"],
+  ["context", "Context"],
   ["commands", "Commands"],
   ["tools", "Tools"],
   ["plugins", "Plugins"],
@@ -108,6 +109,30 @@ const COMMANDS = [
   ["/exit", "Exit Vibe", "Exit"],
 ];
 
+// UTF-8-safe base64, for sending file content to a remote machine through exec.
+function b64utf8(s) {
+  const bytes = [];
+  for (let i = 0; i < s.length; i++) {
+    let c = s.charCodeAt(i);
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    else if (c >= 0xD800 && c <= 0xDBFF && i + 1 < s.length) {
+      const c2 = s.charCodeAt(++i);
+      c = 0x10000 + ((c & 0x3FF) << 10) + (c2 & 0x3FF);
+      bytes.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    } else bytes.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+  }
+  const tbl = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i], b1 = i + 1 < bytes.length ? bytes[i + 1] : 0, b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    out += tbl[b0 >> 2] + tbl[((b0 & 3) << 4) | (b1 >> 4)]
+      + (i + 1 < bytes.length ? tbl[((b1 & 15) << 2) | (b2 >> 6)] : "=")
+      + (i + 2 < bytes.length ? tbl[b2 & 63] : "=");
+  }
+  return out;
+}
+
 function relTime(ms) {
   const d = Date.now() - ms;
   const m = Math.floor(d / 60000);
@@ -131,6 +156,13 @@ export default class VibePanel extends View {
     this.plugins = [];
     this.mcpName = InputState.new({ value: "", placeholder: "name" });
     this.mcpUrl = InputState.new({ value: "", placeholder: "https://…" });
+    this.ctx = TextareaState.new({ placeholder: "Markdown startup context for this project…", value: "" });
+    this.ctxPath = null;      // context.md currently shown
+    this.ctxMachine = null;   // machine of the shown space (null = local)
+    this.ctxExpected = null;  // last read/written content, null = file absent (writeTextFile's "create")
+    this.ctxDirty = false;
+    this.ctxSaving = false;
+    this.ctx.on("change", (_e, cx2) => { this.ctxDirty = this.ctx.value() !== (this.ctxExpected ?? ""); cx2.notify(); });
     this.busy = false;
     // Collapsed by default until the user expands a category.
     const stored = localStorage.getItem("vibe.cmdFolded");
@@ -159,6 +191,30 @@ export default class VibePanel extends View {
     const sp = spaces().find((s) => s.id === f?.space);
     const machine = sp?.machine ?? null;
     this.loadedMachine = machine;
+    if (!checking()) {
+      // Context tab: (re)load <root>/context.md when the shown space's root changes.
+      const cwds0 = sp ? panes().filter((p) => p.cwd && sp.tabs.some((tb) => tb.id === p.tab)).map((p) => p.cwd) : [];
+      const root0 = cwds0[0] ?? sp?.folder ?? null;
+      const cpath = root0 ? root0 + "/context.md" : null;
+      if (cpath !== this.ctxPath) {
+        this.ctxPath = cpath;
+        this.ctxMachine = machine;
+        this.ctxExpected = null;
+        this.ctx.set_value("");
+        this.ctxDirty = false;
+        if (cpath) {
+          try {
+            const text = await (machine ? readTextFile(cpath, { on: machine }) : readTextFile(cpath));
+            this.ctxExpected = text; // null when the file does not exist yet
+            this.ctx.set_value(text ?? "");
+            this.ctxDirty = false;
+            cx.notify();
+          } catch (e) {
+            notify({ title: "Could not read " + cpath, body: String(e?.message ?? e), level: "error" });
+          }
+        }
+      }
+    }
     let homeDir = HOME();
     try {
       if (machine) homeDir = (await exec("sh", ["-c", "printf %s ~"], { on: machine })).stdout.trim() || homeDir;
@@ -394,6 +450,7 @@ export default class VibePanel extends View {
     if (this.tab === "tools") return this.toolsBody(t, cx);
     if (this.tab === "plugins") return this.pluginsBody(t, cx);
     if (this.tab === "mcp") return this.mcpBody(t, cx);
+    if (this.tab === "context") return this.contextBody(t, cx);
     return this.sessionsBody(t);
   }
 
@@ -513,6 +570,63 @@ export default class VibePanel extends View {
           () => this.togglePlugin(p.name, !p.on, cx),
           div().w(30).h(17).rounded_full().p(2).flex_none().bg(p.on ? "#4ade80" : t.input)
             .child(div().size(13).rounded_full().bg(t.background).when(p.on, (el) => el.self_end())))));
+  }
+
+  contextBody(t, cx) {
+    const sp = spaces().find((s) => s.id === focused()?.space);
+    const cwds = sp ? panes().filter((p) => p.cwd && sp.tabs.some((tb) => tb.id === p.tab)).map((p) => p.cwd) : [];
+    const root = cwds[0] ?? sp?.folder ?? null;
+    if (!sp || !root) {
+      return v_flex().p(8).child(div().text_size(12).text_color(t.dim).child("No space is shown."));
+    }
+    const path = root + "/context.md";
+    return v_flex().size_full().p(8).gap(8)
+      .child(h_flex().px(2).items_center().gap(8)
+        .child(div().flex_1().min_w(0).text_size(11).text_color(t.dim).truncate()
+          .child(path + (sp.machine ? "  ·  on " + sp.machine : "")))
+        .child(div().text_size(11).text_color(this.ctxDirty ? t.accent : t.dim)
+          .child(this.ctxDirty ? "unsaved changes" : "saved")))
+      .child(v_flex().flex_1().min_h(0).rounded(7).border_1().border_color(t.input).bg(t.background).p(8)
+        .child(Textarea.new(this.ctx).size_full().text_size(12.5).text_color(t.foreground)))
+      .child(h_flex().justify_end()
+        .child(div().id("ctx-save").h(30).px(12).items_center().rounded(7).cursor_pointer().flex_none()
+          .border_1().border_color(t.solid).bg(this.ctxDirty ? t.solid : t.raised)
+          .text_size(12).font_medium().text_color(this.ctxDirty ? t.solid_foreground : t.muted)
+          .hover((s) => s.opacity(0.88))
+          .on_click((_e, cx2) => this.saveContext(cx2))
+          .child(this.ctxSaving ? "Saving…" : this.ctxDirty ? "Save" : "Saved")));
+  }
+
+  async saveContext(cx) {
+    const path = this.ctxPath;
+    if (!path || this.ctxSaving) return;
+    const value = this.ctx.value();
+    this.ctxSaving = true;
+    cx.notify();
+    try {
+      if (this.ctxMachine) {
+        // writeTextFile is local-only: send the content base64-encoded over exec.
+        const r = await exec("sh", ["-c", 'printf %s "$1" | base64 -d > "$2"', "sh", b64utf8(value), path],
+          { on: this.ctxMachine, timeout: 30000 });
+        if (r.code !== 0) throw new Error(r.stderr.trim() || r.stdout || "write exited with code " + r.code);
+      } else {
+        await writeTextFile(path, value, this.ctxExpected);
+      }
+      this.ctxExpected = value;
+      this.ctxDirty = false;
+      notify({ title: "context.md saved", body: path, level: "info" });
+    } catch (e) {
+      notify({ title: "Could not save " + path, body: String(e?.message ?? e), level: "error" });
+      // Show what is actually on the machine.
+      try {
+        const cur = await (this.ctxMachine ? readTextFile(path, { on: this.ctxMachine }) : readTextFile(path));
+        this.ctxExpected = cur;
+        this.ctx.set_value(cur ?? "");
+        this.ctxDirty = false;
+      } catch { /* keep the editor as-is */ }
+    }
+    this.ctxSaving = false;
+    cx.notify();
   }
 
   mcpBody(t, cx) {

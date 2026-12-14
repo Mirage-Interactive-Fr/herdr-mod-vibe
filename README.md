@@ -6,13 +6,14 @@ toggle tools, and manage MCP servers — without leaving the window.
 ## What you see
 
 A side panel (open it from the tab-bar button **Vibe**, or the palette entry
-"Vibe panel") with five tabs:
+"Vibe panel") with six tabs:
 
 - **Sessions** — past Vibe sessions of the shown space (local spaces read
   `~/.vibe/logs/session/unified/`; remote spaces are queried on their machine
   via `hc`). Click a session to resume it in a new tab
   (`vibe --workdir <cwd> --resume <id>`). A session already open in a Herdr
   tab gets a green dot; clicking it focuses that tab instead.
+- **Context** — edit `<space root>/context.md` of the shown space (local or remote/ssh) in a multi-line editor; Save writes the file, created on first save if missing.
 - **Commands** — all Vibe slash commands (`/model`, `/config`, `/resume`, …)
   grouped in collapsible categories (collapsed by default), sent to the
   focused terminal with `hc send`.
