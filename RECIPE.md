@@ -22,7 +22,7 @@ An overlay panel (opened from the command palette entry **"Vibe panel"**, which 
 - **Plugins**: the switch edits the `enabled_plugins` / `disabled_plugins` string arrays in the same config file, then sends `/reload-plugins`. Plugins are discovered from the config lists plus `plugin.json` in `~/.vibe/logs/session/plugins/packages/` and `~/.vibe/remote-plugins/`.
 - **MCP**: lists `[mcp_servers.*]` table names; remove runs `vibe mcp remove <name>`; the add form runs `vibe mcp add <name> --url <url>`.
 - The chosen tab is kept in `shared("vibe.tab")`; collapsed command categories in `localStorage`.
-- On start the mod adds `"vibe"` to `shared("workspace.panels")`, so a tab bar that reads it (e.g. a cloned `sheet-tabs` with a `panelButton("vibe", "Vibe", "mods/vibe/vibe.svg")` line, like the author's `sheet-tabs-run`) shows a **Vibe** tab next to Files/Changes/Run; the panel block goes in the layout's `panel-body` stack with `props: {"bare": true}`. Open the panel once (palette) to register it on a fresh install.
+- On start the mod adds `"vibe"` to `shared("workspace.panels")`, so a tab bar that reads it (e.g. a cloned `sheet-tabs` with a `panelButton("vibe", "Vibe", image("mods/vibe/vibe.svg").size(14))` line (an `image` element, so the colored logo is not tinted), like the author's `sheet-tabs-run`) shows a **Vibe** tab next to Files/Changes/Run; the panel block goes in the layout's `panel-body` stack with `props: {"bare": true}`. Open the panel once (palette) to register it on a fresh install.
 
 ## Adding Vibe to the + menu (Start an agent)
 
@@ -38,7 +38,7 @@ home — so merge this entry into that file by hand:
     "vibe": {
       "name": "Vibe",
       "icon": "mods/vibe/vibe.svg",
-      "tint": true,
+      "tint": false,
       "run": ["vibe"]
     }
   }
@@ -48,10 +48,14 @@ home — so merge this entry into that file by hand:
 With `vibe` on PATH the entry shows as installed in the + menu, with a
 digit shortcut (1–9) like every other installed agent, and clicking it
 runs `tab.new {argv: ["vibe"]}` in the shown space. `icon` is a path in the
-app home, so it points at the mod's own `vibe.svg`; `tint: true` draws the
-glyph in the text color. The same entry also names and icons terminals that
-are actually running `vibe` (agent list, pane headers, toasts), because the
-key matches the process name.
+app home, so it points at the mod's own `vibe.svg`. That svg is the full-color
+Mistral logo, a picture rather than a one-color glyph, so `tint` is `false`:
+Herdr then draws it with `image()` in its own colors instead of `svg()` in
+the text color. The same entry also names and icons terminals that are
+actually running `vibe` (agent list, pane headers, toasts), because the key
+matches the process name. For the same reason, a cloned tab bar should draw
+the button with `image("mods/vibe/vibe.svg")` (passing the element, not the
+path, to a `panelButton` helper) so the logo keeps its colors.
 
 ## Built from
 
