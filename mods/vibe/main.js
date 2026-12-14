@@ -156,8 +156,8 @@ export default class VibePanel extends View {
     this.plugins = [];
     this.mcpName = InputState.new({ value: "", placeholder: "name" });
     this.mcpUrl = InputState.new({ value: "", placeholder: "https://…" });
-    this.ctx = TextareaState.new({ placeholder: "Markdown startup context for this project…", value: "" });
-    this.ctxPath = null;      // context.md currently shown
+    this.ctx = TextareaState.new({ placeholder: "AGENTS.md — project instructions Vibe loads at startup…", value: "" });
+    this.ctxPath = null;      // AGENTS.md currently shown
     this.ctxMachine = null;   // machine of the shown space (null = local)
     this.ctxExpected = null;  // last read/written content, null = file absent (writeTextFile's "create")
     this.ctxDirty = false;
@@ -192,10 +192,10 @@ export default class VibePanel extends View {
     const machine = sp?.machine ?? null;
     this.loadedMachine = machine;
     if (!checking()) {
-      // Context tab: (re)load <root>/context.md when the shown space's root changes.
+      // Context tab: (re)load <root>/AGENTS.md when the shown space's root changes.
       const cwds0 = sp ? panes().filter((p) => p.cwd && sp.tabs.some((tb) => tb.id === p.tab)).map((p) => p.cwd) : [];
       const root0 = cwds0[0] ?? sp?.folder ?? null;
-      const cpath = root0 ? root0 + "/context.md" : null;
+      const cpath = root0 ? root0 + "/AGENTS.md" : null;
       if (cpath !== this.ctxPath) {
         this.ctxPath = cpath;
         this.ctxMachine = machine;
@@ -579,7 +579,7 @@ export default class VibePanel extends View {
     if (!sp || !root) {
       return v_flex().p(8).child(div().text_size(12).text_color(t.dim).child("No space is shown."));
     }
-    const path = root + "/context.md";
+    const path = root + "/AGENTS.md";
     return v_flex().size_full().p(8).gap(8)
       .child(h_flex().px(2).items_center().gap(8)
         .child(div().flex_1().min_w(0).text_size(11).text_color(t.dim).truncate()
@@ -614,7 +614,7 @@ export default class VibePanel extends View {
       }
       this.ctxExpected = value;
       this.ctxDirty = false;
-      notify({ title: "context.md saved", body: path, level: "info" });
+      notify({ title: "AGENTS.md saved", body: path, level: "info" });
     } catch (e) {
       notify({ title: "Could not save " + path, body: String(e?.message ?? e), level: "error" });
       // Show what is actually on the machine.

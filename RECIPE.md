@@ -9,7 +9,7 @@ A Herdr panel for Mistral Vibe: recover past sessions, send slash commands to th
 An overlay panel (opened from the command palette entry **"Vibe panel"**, which runs `mod.open {name: "vibe"}`) with a 34 px tab row — **Sessions, Context, Skills, Tools, Plugins, MCP** — and a scrollable body:
 
 - **Sessions** — past Vibe sessions of the shown space, newest first: title, model and relative time ("5m ago"); a green dot marks a session already open in a Herdr tab. A **+ New Vibe session here** button starts `vibe` in the shown space's cwd.
-- **Context** — a multi-line editor for `<shown space root>/context.md` (the space's first live pane cwd, else its folder; the path is shown above the editor, with `· on <machine>` for a remote space). A **Save** button writes the file (created on first save); an "unsaved changes" / "saved" indicator sits at the right.
+- **Context** — a multi-line editor for `<shown space root>/AGENTS.md` — the project instructions Vibe loads at startup (the space's first live pane cwd, else its folder; the path is shown above the editor, with `· on <machine>` for a remote space). A **Save** button writes the file (created on first save); an "unsaved changes" / "saved" indicator sits at the right.
 - **Skills** — all Vibe slash commands (`/model`, `/resume`, `/mcp`, …) grouped in collapsible categories (collapsed by default), each row showing the command and a one-line description.
 - **Tools** — every builtin tool from `vibe config schema`, each with its current permission and a switch.
 - **Plugins** — installed plugins with an on/off switch and description.
@@ -67,7 +67,7 @@ path, to a `panelButton` helper) so the logo keeps its colors.
 
 ## Watch out
 
-- The mod **writes outside its own folder**: it edits `~/.vibe/config.toml` (tools permissions, plugin lists) with an optimistic expected-content check, and writes `<space root>/context.md` on the shown space's machine (locally, or over ssh via `exec` for remote spaces). It **reads** `~/.vibe/logs/session/unified/`, the plugin package dirs, and the config. It **runs programs**: `vibe` (config schema, mcp add/remove, session resume in a new tab) and `hc send` into the focused terminal. It does not itself use the network.
+- The mod **writes outside its own folder**: it edits `~/.vibe/config.toml` (tools permissions, plugin lists) with an optimistic expected-content check, and writes `<space root>/AGENTS.md` on the shown space's machine (locally, or over ssh via `exec` for remote spaces). It **reads** `~/.vibe/logs/session/unified/`, the plugin package dirs, and the config. It **runs programs**: `vibe` (config schema, mcp add/remove, session resume in a new tab) and `hc send` into the focused terminal. It does not itself use the network.
 - `writeTextFile` rejects on a stale snapshot — the panel keeps `cfgText` from its last read and surfaces failures as a toast.
 - Remote spaces: session listing and config reads go through the machine's core; the local `fs` scans are only used for the local home.
 - On hot reload, Herdr logs a warning that a render-time `cx.timer.after` task was stranded — harmless; the load loop is re-registered from `init`.
@@ -77,7 +77,7 @@ path, to a `panelButton` helper) so the logo keeps its colors.
 
 - `herdr-app check ~/.config/herdr-app/mods/vibe` passes.
 - Copying `mods/vibe/` into `~/.config/herdr-app/mods/` makes the **"Vibe panel"** entry appear in the command palette; opening it shows the six tabs with no errors in `herdr-app status`.
-- The Context tab shows `<space root>/context.md` of the shown space (local and remote alike), loads it on space switch, marks edits "unsaved changes", and Save writes the file (local: `writeTextFile`; remote: base64 over `exec {on}`); a missing file opens empty and is created on first save.
+- The Context tab shows `<space root>/AGENTS.md` of the shown space (local and remote alike), loads it on space switch, marks edits "unsaved changes", and Save writes the file (local: `writeTextFile`; remote: base64 over `exec {on}`); a missing file opens empty and is created on first save.
 - The Sessions tab lists the shown space's past Vibe sessions; clicking one opens `vibe --workdir <cwd> --resume <id>` in a new tab; a session already open gets the green dot and focuses instead.
 - Toggling a tool writes `permission` in `~/.vibe/config.toml` and sends `/reload`; the MCP add form runs `vibe mcp add`.
 - With the `programs.json` snippet above merged and `vibe` on PATH, the + menu's "Start an agent" lists **Vibe** as installed, with a digit shortcut, and starts it in a new tab of the shown space.
