@@ -1,0 +1,4 @@
+{ "place": "none", "title": "Vibe",
+  "palette": [
+    { "title": "Vibe panel", "command": "mod.open", "args": { "name": "vibe" }, "words": "vibe sessions commands mcp resume slash overlay" }
+  ] }
