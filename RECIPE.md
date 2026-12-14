@@ -24,6 +24,35 @@ An overlay panel (opened from the command palette entry **"Vibe panel"**, which 
 - The chosen tab is kept in `shared("vibe.tab")`; collapsed command categories in `localStorage`.
 - On start the mod adds `"vibe"` to `shared("workspace.panels")`, so a tab bar that reads it (e.g. a cloned `sheet-tabs` with a `panelButton("vibe", "Vibe", "mods/vibe/vibe.svg")` line, like the author's `sheet-tabs-run`) shows a **Vibe** tab next to Files/Changes/Run; the panel block goes in the layout's `panel-body` stack with `props: {"bare": true}`. Open the panel once (palette) to register it on a fresh install.
 
+## Adding Vibe to the + menu (Start an agent)
+
+The tab bar's **+** button opens Herdr's `new-menu`, whose "Start an agent"
+list comes from `knownAgents()`: the built-in program table plus
+`programs.json` in the app home (`~/.config/herdr-app/programs.json`). A
+shared mod can't ship `programs.json` — it lives in each person's app
+home — so merge this entry into that file by hand:
+
+```json
+{
+  "programs": {
+    "vibe": {
+      "name": "Vibe",
+      "icon": "mods/vibe/vibe.svg",
+      "tint": true,
+      "run": ["vibe"]
+    }
+  }
+}
+```
+
+With `vibe` on PATH the entry shows as installed in the + menu, with a
+digit shortcut (1–9) like every other installed agent, and clicking it
+runs `tab.new {argv: ["vibe"]}` in the shown space. `icon` is a path in the
+app home, so it points at the mod's own `vibe.svg`; `tint: true` draws the
+glyph in the text color. The same entry also names and icons terminals that
+are actually running `vibe` (agent list, pane headers, toasts), because the
+key matches the process name.
+
 ## Built from
 
 - One mod, `mods/vibe/`: `main.js` (the whole panel, ~535 lines), `mod.json` (`place: "none"`, title "Vibe", one `palette` entry "Vibe panel" → `mod.open`), `vibe.svg` (icon).
@@ -44,3 +73,4 @@ An overlay panel (opened from the command palette entry **"Vibe panel"**, which 
 - Copying `mods/vibe/` into `~/.config/herdr-app/mods/` makes the **"Vibe panel"** entry appear in the command palette; opening it shows the five tabs with no errors in `herdr-app status`.
 - The Sessions tab lists the shown space's past Vibe sessions; clicking one opens `vibe --workdir <cwd> --resume <id>` in a new tab; a session already open gets the green dot and focuses instead.
 - Toggling a tool writes `permission` in `~/.vibe/config.toml` and sends `/reload`; the MCP add form runs `vibe mcp add`.
+- With the `programs.json` snippet above merged and `vibe` on PATH, the + menu's "Start an agent" lists **Vibe** as installed, with a digit shortcut, and starts it in a new tab of the shown space.
